@@ -27,10 +27,10 @@ the local administrative copy.
 
 The homepage and CV retain the stable public URL
 [`assets/papers/existing-credit-new-credit-monetary-transmission.pdf`](https://xinhaodong.github.io/assets/papers/existing-credit-new-credit-monetary-transmission.pdf).
-The current title is *Monetary Policy and Credit Limits: New versus Existing Cards*.
-The current public PDF is the 45-page reading copy built on 25 November 2026,
+The current title is *Monetary Policy and Borrowing Limits: New versus Existing Credit Cards*.
+The current public PDF is the 46-page reading copy built on 27 November 2026,
 copied without modification from the research project's
-`LATEST_DRAFT/Paper_A_latest.pdf` on 25 November 2026.
+`LATEST_DRAFT/Paper_A_latest.pdf` on 27 November 2026.
 `LATEST_DRAFT/VERSION.txt` identifies the source revision as
 `rewrite_20261117_nominal`. Replace the public PDF from `LATEST_DRAFT/` for
 future updates, verify the copy, and synchronize the title and summaries in
