@@ -3,26 +3,29 @@
   if (!projectToken || location.origin !== "https://xinhaodong.github.io") return;
 
   const consentKey = "posthog-site-analytics";
-  let choice = null;
+  let choice = "basic";
   let sdkTag = null;
   let analytics = null;
 
   const preferences = document.createElement("button");
   preferences.type = "button";
-  preferences.className = "replay-preferences";
+  preferences.className = "replay-preferences ph-no-capture";
   preferences.textContent = "Analytics settings";
   preferences.setAttribute("aria-controls", "replay-consent");
+  preferences.setAttribute("aria-expanded", "false");
   document.querySelector(".footer-links").append(preferences);
 
   const prompt = document.createElement("section");
   prompt.id = "replay-consent";
   prompt.className = "replay-consent ph-no-capture";
-  prompt.setAttribute("aria-label", "Optional site analytics");
+  prompt.hidden = true;
+  prompt.setAttribute("aria-label", "PostHog analytics settings");
   prompt.innerHTML = `
-    <p>Allow PostHog to collect your IP address, page visits, clicks, and scroll activity for traffic statistics and session replay? <a href="https://posthog.com/privacy" target="_blank" rel="noopener noreferrer">PostHog privacy policy</a>.</p>
+    <p>This site uses cookieless PostHog analytics to count visits and file link clicks. If you allow session replay, PostHog also saves your IP address and records clicks, scrolling, and navigation. <a href="https://posthog.com/privacy" target="_blank" rel="noopener noreferrer">PostHog privacy policy</a>.</p>
     <div class="replay-consent-actions">
-      <button type="button" value="denied">Decline</button>
-      <button type="button" value="granted">Allow analytics</button>
+      <button type="button" value="basic">Use basic analytics</button>
+      <button type="button" value="granted">Allow session replay</button>
+      <button type="button" value="denied">Turn off PostHog</button>
     </div>`;
   document.body.append(prompt);
 
@@ -39,26 +42,30 @@
     }
   }
 
-  function applyChoice(value) {
-    choice = value;
-    showPrompt(choice !== "granted" && choice !== "denied");
+  function applyChoice(value, saved = true) {
+    const previous = choice;
+    // Keep the meaning of choices saved before basic analytics became the default.
+    choice = value === "granted" || value === "denied" ? value : "basic";
 
-    if (choice !== "granted") {
-      if (analytics) {
+    if (sdkTag && choice !== previous) {
+      if (analytics && previous === "granted") {
         analytics.stopSessionRecording();
         analytics.opt_out_capturing();
-        location.reload();
       }
+      if (saved) location.reload();
       return;
     }
 
-    if (sdkTag) return;
+    if (choice === "denied" || sdkTag) return;
+    const captureMode = choice;
+    const replayAllowed = captureMode === "granted";
+
     sdkTag = document.createElement("script");
     sdkTag.async = true;
     sdkTag.crossOrigin = "anonymous";
     sdkTag.src = "https://us-assets.i.posthog.com/static/array.js";
     sdkTag.addEventListener("load", () => {
-      if (choice !== "granted") {
+      if (choice !== captureMode) {
         sdkTag.remove();
         sdkTag = null;
         return;
@@ -69,11 +76,18 @@
         ui_host: "https://us.posthog.com",
         capture_pageview: true,
         capture_pageleave: true,
-        person_profiles: "identified_only",
+        person_profiles: replayAllowed ? "identified_only" : "never",
         disable_surveys: true,
         session_recording: { maskAllInputs: true },
+        ...(!replayAllowed && {
+          cookieless_mode: "always",
+          autocapture: false,
+          enable_heatmaps: false,
+          disable_session_recording: true,
+        }),
+        before_send: (event) => choice === captureMode ? event : null,
         loaded: (client) => {
-          if (client.has_opted_out_capturing()) client.opt_in_capturing();
+          if (replayAllowed && client.has_opted_out_capturing()) client.opt_in_capturing();
         },
       });
     });
@@ -85,7 +99,7 @@
   }
 
   function trackFileLink(event) {
-    if (choice !== "granted" || !analytics || !(event.target instanceof Element)) return;
+    if (choice === "denied" || !analytics || !(event.target instanceof Element)) return;
     const link = event.target.closest("a[href]");
     if (!link || (event.type === "auxclick" && event.button !== 1)) return;
 
@@ -108,12 +122,16 @@
 
   for (const button of prompt.querySelectorAll("button")) {
     button.addEventListener("click", () => {
+      let saved = true;
       try {
         localStorage.setItem(consentKey, button.value);
       } catch {
-        // The current page can still honor the choice without browser storage.
+        // Keep the choice in memory if reloading would lose it.
+        saved = false;
       }
-      applyChoice(button.value);
+      showPrompt(false);
+      applyChoice(button.value, saved);
+      preferences.focus();
     });
   }
 
