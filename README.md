@@ -74,3 +74,71 @@ Camera originals are intentionally not committed. Keep originals outside the
 repository, remove private EXIF/GPS metadata, and generate responsive web
 derivatives before publishing. The current collection uses 640, 1280, and up
 to 2400-pixel widths so browsers can choose an appropriate file.
+
+## Regional analytics and session replay
+
+Both public pages load `assets/js/session-replay.js`. Statcounter remains a
+separate integration so its results can be compared with PostHog.
+
+The operator confirmed this is a Canadian personal website. The regional policy
+configured on 1 December 2026 automatically enables replay only for Canada (`CA`),
+Australia (`AU`), New Zealand (`NZ`), and Hong Kong (`HK`). All other locations,
+including the US, Europe, mainland China, and unknown locations, keep replay
+opt-in. This is a conservative allowlist for the current non-commercial academic
+and photography pages, not an exhaustive map of where automatic replay is lawful.
+Manage the rule at
+[session-replay-auto-region](https://us.posthog.com/project/781540/feature-flags/1154967).
+The boolean rule uses `$geoip_country_code` exactly matching the four country
+codes above, with 100% rollout within that condition and the versioned payload
+below. Changing the site to commercial or institutional use requires reviewing
+this policy again.
+
+The runtime contract is:
+
+- An explicit `basic`, `granted`, or `denied` visitor choice takes priority over
+  regional defaults. Existing choices keep their meaning. Browser GPC/DNT
+  signals disable replay. Automatic recording is never saved as visitor consent.
+- With no saved choice, the page asks PostHog's public `/flags?v=2` endpoint to
+  evaluate the current request's IP against the regional rule. The request uses
+  the same non-identifying string for everyone, sends no page URL, and uses no
+  cookies or stored identifier. Never create a PostHog person for
+  `regional-replay-policy-check` or use that string for analytics events.
+- Only a successful `condition_match` with a boolean `enabled: true` and payload
+  `{"policy":"regional-replay-v1"}` permits automatic replay. Configure explicit
+  GeoIP country allowlists and, where needed, subdivisions. Do not use a
+  worldwide default or an exclusion-only list.
+- Missing locations, disabled rules, invalid responses, quota limits, network
+  errors, and a two-second timeout fall back to cookieless basic analytics.
+  The recording SDK is initialized only after this decision, so very short
+  visits can leave before analytics starts. IP geolocation is approximate and
+  can reflect a VPN or proxy rather than a visitor's actual location.
+- Basic mode counts visits and PDF clicks but disables replay, autocapture,
+  heatmaps, and person profiles. Replay mode retains PostHog's IP capture and
+  masks form inputs. Events include `site_analytics_mode` for comparison.
+- Footer settings allow visitors to change their choice. Revocation stops
+  recording immediately and invalidates queued callbacks. No consent prompt
+  opens automatically. A cached page rechecks its settings on return.
+
+The allowlist is an implementation judgment based on the stated personal use and
+the following primary guidance. It is not a legal certification. Canada's OPC
+explains that Canadian privacy laws generally do not cover individuals'
+non-commercial websites and blogs
+([OPC](https://www.priv.gc.ca/en/report-a-concern/leg_info_201405/)). Australia's OAIC
+describes the personal-capacity exclusion
+([OAIC](https://www.oaic.gov.au/privacy/your-privacy-rights/social-media-and-online-privacy/social-media)).
+New Zealand's commissioner describes the personal/domestic exception, while
+lawful collection remains required
+([NZ OPC](https://www.privacy.org.nz/responsibilities/your-obligations/)). Hong
+Kong's PCPD recommends transparent notice, opt-out, and respect for tracking
+preferences, including for non-marketing behavioural tracking
+([PCPD](https://www.pcpd.org.hk/english/publications/files/online_tracking_e.pdf)).
+Public navigation only, masked inputs, a visible replay status in the footer,
+and an accessible off switch are part of this implementation. Do not silently
+expand it to logged-in pages, sensitive forms, or other data uses.
+
+Run the simulated integration tests for both HTML consumers with
+`node scripts/test-session-replay.mjs`. These check client decisions and races;
+they do not certify legal eligibility, real-world GeoIP accuracy, or successful
+recording ingestion. After changing the allowlist, test positive and negative
+server evaluations, actual-IP fallback, and playback before publication. Test
+country overrides must never be added to the production request body.
