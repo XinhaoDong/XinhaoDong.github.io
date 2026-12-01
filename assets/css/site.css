@@ -538,6 +538,53 @@ summary {
   border-top: 1px solid var(--line);
 }
 
+.replay-preferences {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.replay-consent {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 20;
+  width: min(29rem, calc(100% - 2rem));
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper-bright);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: 0.9rem;
+}
+
+.replay-consent p {
+  margin: 0 0 0.8rem;
+}
+
+.replay-consent a {
+  text-decoration: underline;
+}
+
+.replay-consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.replay-consent-actions button {
+  min-height: 44px;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--sage-dark);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
 .footer-wrap {
   display: flex;
   align-items: center;
