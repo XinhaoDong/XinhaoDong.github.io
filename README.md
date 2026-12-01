@@ -82,13 +82,13 @@ separate integration so its results can be compared with PostHog.
 
 The operator confirmed this is a Canadian personal website. The regional policy
 configured on 1 December 2026 automatically enables replay only for Canada (`CA`),
-Australia (`AU`), New Zealand (`NZ`), and Hong Kong (`HK`). All other locations,
+Australia (`AU`), New Zealand (`NZ`), Hong Kong (`HK`), and Singapore (`SG`). All other locations,
 including the US, Europe, mainland China, and unknown locations, keep replay
 opt-in. This is a conservative allowlist for the current non-commercial academic
 and photography pages, not an exhaustive map of where automatic replay is lawful.
 Manage the rule at
 [session-replay-auto-region](https://us.posthog.com/project/781540/feature-flags/1154967).
-The boolean rule uses `$geoip_country_code` exactly matching the four country
+The boolean rule uses `$geoip_country_code` exactly matching the five country
 codes above, with 100% rollout within that condition and the versioned payload
 below. Changing the site to commercial or institutional use requires reviewing
 this policy again.
@@ -132,6 +132,10 @@ lawful collection remains required
 Kong's PCPD recommends transparent notice, opt-out, and respect for tracking
 preferences, including for non-marketing behavioural tracking
 ([PCPD](https://www.pcpd.org.hk/english/publications/files/online_tracking_e.pdf)).
+Singapore's PDPA section 4(1)(a) excludes individuals acting in a personal or
+domestic capacity from the data-protection obligations; the PDPC describes
+personal capacity as acting for one's own purposes
+([PDPC, paragraphs 6.8–6.9](https://www.pdpc.gov.sg/-/media/Files/PDPC/PDF-Files/Advisory-Guidelines/AG-on-Key-Concepts/Advisory-Guidelines-on-Key-Concepts-in-the-PDPA-17-May-2022.ashx#page=23)).
 Public navigation only, masked inputs, a visible replay status in the footer,
 and an accessible off switch are part of this implementation. Do not silently
 expand it to logged-in pages, sensitive forms, or other data uses.
@@ -142,3 +146,37 @@ they do not certify legal eligibility, real-world GeoIP accuracy, or successful
 recording ingestion. After changing the allowlist, test positive and negative
 server evaluations, actual-IP fallback, and playback before publication. Test
 country overrides must never be added to the production request body.
+
+## Private analytics dashboard
+
+Open [网站访客总览](https://us.posthog.com/project/781540/dashboard/2440277)
+after signing in to PostHog. Public sharing is disabled. The dashboard defaults
+to **Today** and filters events to `xinhaodong.github.io`, excluding local preview
+traffic. It contains visitor and session counts, pageviews, pages per session,
+traffic channels, popular pages, referrers, a location map, and an IP/path/replay
+detail table. The first card is today's unique visitors when viewing Today and
+the average daily unique visitors for a multi-day range, not distinct people
+across that entire range.
+
+The project time zone is `America/Cambridge_Bay`, matching the existing
+Statcounter project for daily comparisons. Keep it synchronized with the explicit
+display time zone in [the detail query](scripts/posthog-visit-details.sql).
+The detail table follows dashboard date filters and lists the latest 100
+pageviews. Replay links open the corresponding session, including its page
+navigation timeline; a link does not guarantee that an uploaded recording is
+still available. Basic cookieless events show `未采集` for IP/location and have no
+replay link.
+
+The dashboard refreshes every 15 minutes while open in the configured browser;
+**Refresh** updates it on demand. The description includes quick links to the
+full-width [visit details](https://us.posthog.com/project/781540/insights/dt0bIxs7),
+[live activity](https://us.posthog.com/project/781540/activity/events), and
+[session replay](https://us.posthog.com/project/781540/replay/home). These project-wide
+activity/replay pages may also include setup tests; the dashboard itself filters
+to the production host. No API read credential is embedded in the public site.
+
+Verification on 1 December 2026: 58 simulated client integration cases passed,
+an intentionally broken fallback was rejected by the tests, regional flag
+positive/negative/actual-IP evaluations passed, and a real masked recording of
+homepage-to-photography navigation was played back from PostHog. The deployed
+HTML and shared script matched the committed files. Statcounter was preserved.
