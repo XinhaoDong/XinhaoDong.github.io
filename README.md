@@ -80,18 +80,30 @@ to 2400-pixel widths so browsers can choose an appropriate file.
 Both public pages load `assets/js/session-replay.js`. Statcounter remains a
 separate integration so its results can be compared with PostHog.
 
-The operator confirmed this is a Canadian personal website. The regional policy
-configured on 1 December 2026 automatically enables replay only for Canada (`CA`),
-Australia (`AU`), New Zealand (`NZ`), Hong Kong (`HK`), and Singapore (`SG`). All other locations,
-including the US, Europe, mainland China, and unknown locations, keep replay
-opt-in. This is a conservative allowlist for the current non-commercial academic
-and photography pages, not an exhaustive map of where automatic replay is lawful.
+The operator confirmed this is a Canadian personal website and requested a
+**known-restrictions strategy**, replacing the original five-region allowlist.
+As of 1 December 2026, recognized non-US countries outside the configured
+consent/review lists automatically enable replay. The US is evaluated separately:
+40 states plus DC are automatic; ten states and unknown state codes keep opt-in.
+Unknown country codes also keep opt-in. The exact configuration is in
+[config/regional-replay-policy.json](config/regional-replay-policy.json), and
+the reasons and unresolved questions are in
+[the regional policy note](docs/regional-replay-policy.md).
+
+This is the owner's selected deployment policy, **not a finding that every other
+jurisdiction has been legally cleared**. The rule distinguishes consent grounds
+from review holds; it must not be described as a complete worldwide legal map.
+Public navigation only, masked inputs, no identity joining, private analysis, and
+the ability to turn recording off remain essential to the current scope.
 Manage the rule at
 [session-replay-auto-region](https://us.posthog.com/project/781540/feature-flags/1154967).
-The boolean rule uses `$geoip_country_code` exactly matching the five country
-codes above, with 100% rollout within that condition and the versioned payload
-below. Changing the site to commercial or institutional use requires reviewing
-this policy again.
+The two boolean conditions use the generated country regex or `^US$` plus the
+documented subdivision regex, with 100% rollout inside either condition.
+The `regional-replay-v1` payload identifies the client/server contract, not the
+date of the legal review. Changing the site to commercial or institutional use
+requires reviewing the policy again. PostHog internal AI training was disabled
+in organization settings; this choice applies prospectively. Review this policy
+before **1 May 2027**, including India's scheduled legal changes.
 
 The runtime contract is:
 
@@ -104,9 +116,10 @@ The runtime contract is:
   cookies or stored identifier. Never create a PostHog person for
   `regional-replay-policy-check` or use that string for analytics events.
 - Only a successful `condition_match` with a boolean `enabled: true` and payload
-  `{"policy":"regional-replay-v1"}` permits automatic replay. Configure explicit
-  GeoIP country allowlists and, where needed, subdivisions. Do not use a
-  worldwide default or an exclusion-only list.
+  `{"policy":"regional-replay-v1"}` permits automatic replay. The recognized
+  country regex is generated from ISO codes minus the configured exclusions.
+  Keep the US subdivision condition separate, so the non-US default cannot
+  override a restricted or unknown US state. Missing GeoIP is never an auto grant.
 - Missing locations, disabled rules, invalid responses, quota limits, network
   errors, and a two-second timeout fall back to cookieless basic analytics.
   The recording SDK is initialized only after this decision, so very short
@@ -119,8 +132,9 @@ The runtime contract is:
   recording immediately and invalidates queued callbacks. No consent prompt
   opens automatically. A cached page rechecks its settings on return.
 
-The allowlist is an implementation judgment based on the stated personal use and
-the following primary guidance. It is not a legal certification. Canada's OPC
+Some specifically reviewed automatic regions have the following primary
+guidance. These examples do not certify every country covered by the wider
+default. Canada's OPC
 explains that Canadian privacy laws generally do not cover individuals'
 non-commercial websites and blogs
 ([OPC](https://www.priv.gc.ca/en/report-a-concern/leg_info_201405/)). Australia's OAIC
@@ -143,9 +157,20 @@ expand it to logged-in pages, sensitive forms, or other data uses.
 Run the simulated integration tests for both HTML consumers with
 `node scripts/test-session-replay.mjs`. These check client decisions and races;
 they do not certify legal eligibility, real-world GeoIP accuracy, or successful
-recording ingestion. After changing the allowlist, test positive and negative
-server evaluations, actual-IP fallback, and playback before publication. Test
-country overrides must never be added to the production request body.
+recording ingestion. For client recording changes, verify actual-IP fallback and
+playback before publication. Regional-rule edits require positive and negative
+server evaluations. Test country overrides must never be added to the production
+request body.
+For regional-rule changes, run `python3 scripts/check-regional-flag.py` to verify
+the local code partitions and the live public flag endpoint against the recorded
+configuration. Its synthetic country overrides are confined to the test script;
+it creates no analytics events or person profiles. A successful rule test proves
+the implementation matches the configuration, not that its legal assumptions
+are correct. The recording path itself is unchanged by a server-only rule edit.
+The expanded rules passed 79 of 80 initial live cases. The remaining case exposed
+case-insensitive US matching; after switching it to `^US$`, all three focused
+checks (lowercase `us/NY`, valid `US/NY`, and `CN/NY`) passed. The local partition
+check covers all 249 recognized country codes, 50 US states, and DC.
 
 ## Private analytics dashboard
 
