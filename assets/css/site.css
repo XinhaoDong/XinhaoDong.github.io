@@ -538,6 +538,7 @@ summary {
   border-top: 1px solid var(--line);
 }
 
+/* PostHog paused 2026-12-11. Retain these styles for restoration.
 .replay-preferences {
   padding: 0;
   border: 0;
@@ -584,6 +585,8 @@ summary {
   color: var(--ink);
   cursor: pointer;
 }
+
+*/
 
 .footer-wrap {
   display: flex;

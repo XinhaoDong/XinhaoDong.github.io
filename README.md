@@ -77,8 +77,22 @@ to 2400-pixel widths so browsers can choose an appropriate file.
 
 ## Regional analytics and session replay
 
-Both public pages load `assets/js/session-replay.js`. Statcounter remains a
-separate integration so its results can be compared with PostHog.
+**Paused on 11 December 2026 at the owner's request. Only Statcounter is active.**
+Both HTML loaders, the complete `assets/js/session-replay.js` implementation, and
+the `.replay-*` CSS block are commented out. Newly loaded or refreshed pages do
+not run PostHog analytics, regional checks, recording, or the settings UI.
+Statcounter's snippets are unchanged. Saved code, regional configuration, tests,
+SQL, the private dashboard, and historical data are retained for future use.
+
+To restore PostHog, remove the marked pause comments around the script body,
+its CSS block, and the loader in both `index.html` and `photography/index.html`.
+Then update the script/style cache versions in both pages, synchronize the script
+version assertion in `scripts/test-session-replay.mjs`, review the regional policy
+and cloud settings, and run the saved checks before publishing. The integration
+tests below exercise the original enabled implementation; restore it before
+running them. Keep Statcounter in place unless the owner separately requests removal.
+
+The sections below document the **saved, inactive setup**, not current collection.
 
 The operator confirmed this is a Canadian personal website and requested a
 **known-restrictions strategy**, replacing the original five-region allowlist.
@@ -173,6 +187,9 @@ checks (lowercase `us/NY`, valid `US/NY`, and `CN/NY`) passed. The local partiti
 check covers all 249 recognized country codes, 50 US states, and DC.
 
 ## Private analytics dashboard
+
+The dashboard is retained, but the paused website integration sends no new data
+from pages loaded after the pause. Previously open pages must refresh to adopt it.
 
 Open [网站访客总览](https://us.posthog.com/project/781540/dashboard/2440277)
 after signing in to PostHog. Public sharing is disabled. The dashboard defaults

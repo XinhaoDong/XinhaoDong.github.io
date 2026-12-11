@@ -1,3 +1,6 @@
+/* PostHog paused 2026-12-11. The complete implementation is retained below.
+ * Both HTML loaders and the related CSS are also commented out; see README.md.
+
 (() => {
   const projectToken = "phc_vp8vWGfuzMVhGLYG3TRasdBxSfJgoveLc5G6jQHe6T2X";
   if (!projectToken || location.origin !== "https://xinhaodong.github.io") return;
@@ -248,3 +251,4 @@
   });
   applyChoice(readChoice());
 })();
+*/
